@@ -1,0 +1,430 @@
+(() => {
+  "use strict";
+
+  /* ---------- Settings (edit these) ---------- */
+  const CONFIG = {
+    whatsapp: "989146492046",       // digits only, international format
+    instagram: "esma_polyglot",
+    calendar: ""                    // optional: Google Calendar / Calendly link
+  };
+
+  const C = window.CONTENT, I18N = window.I18N;
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const clamp = (n, a = 0, b = 1) => Math.min(b, Math.max(a, n));
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- Language ---------- */
+  let lang = "tr";
+  const t = k => (I18N[lang] && I18N[lang][k]) ?? I18N.en[k] ?? k;
+  // Content meanings exist in tr + en only; French UI shows English meanings.
+  const L = o => (o ? (lang === "tr" ? o.tr : o.en) || o.en || o.tr || "" : "");
+
+  /* ---------- Shops ---------- */
+  // sign = position of the blank gold board in the photo (% of the image)
+  // door = where the camera pushes in (% of the image)
+  const SHOPS = [
+    { id: "disquaire", emoji: "🎵", front: "img/front-disquaire.webp", inside: "img/in-disquaire.webp", sign: "DISQUAIRE", box: [33.6, 15.5, 33, 6.4], door: [50, 58], zoom: 3.4 },
+    { id: "cinema", emoji: "🎬", front: "img/front-cinema.webp", inside: "img/in-cinema.webp", sign: "CINÉMA", box: [40.3, 16.7, 19.4, 5.8], door: [50, 66], zoom: 3.6 },
+    { id: "librairie", emoji: "📚", front: "img/front-librairie.webp", inside: "img/in-librairie.webp", sign: "LIBRAIRIE", box: [33, 19.4, 34, 7.6], door: [50, 64], zoom: 3.4 },
+    { id: "cafe", emoji: "☕", front: "img/front-cafe.webp", inside: "img/in-cafe.webp", sign: "CAFÉ", box: [20.3, 23.3, 59.4, 5.6], door: [50, 66], zoom: 3.2 },
+    { id: "institut", emoji: "🏛️", front: "img/front-institut.webp", inside: "img/in-institut.webp", sign: "INSTITUT ESMA", box: [34, 22, 32, 5.5], door: [50, 72], zoom: 3.6 }
+  ];
+  const shopById = id => SHOPS.find(s => s.id === id);
+
+  /* ---------- Static text ---------- */
+  function applyStatic() {
+    document.documentElement.lang = lang;
+    document.title = t("meta.title");
+    $$("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
+    $$(".lang button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+    $$("#shops .shop").forEach(el => {
+      const id = el.dataset.shop;
+      $(".shop__tag", el).textContent = t(`shop.${id}.tag`);
+      $("h3", el).textContent = t(`shop.${id}.name`);
+      $(".shop__desc", el).textContent = t(`shop.${id}.desc`);
+      $(".shop__enter span", el).textContent = t("enter");
+      $("button.shop__frame", el).setAttribute("aria-label", `${t(`shop.${id}.name`)}: ${t("enter")}`);
+    });
+    $("#footer-ig").href = `https://instagram.com/${CONFIG.instagram}`;
+  }
+
+  function renderShops() {
+    $("#shops").innerHTML = SHOPS.map((s, i) => `
+      <article class="shop" data-shop="${s.id}">
+        <button class="shop__frame" type="button" data-open="${s.id}">
+          <img src="${s.front}" alt="" loading="${i < 1 ? "eager" : "lazy"}" decoding="async">
+          <span class="shop__sign" style="left:${s.box[0]}%;top:${s.box[1]}%;width:${s.box[2]}%;height:${s.box[3]}%">${s.sign}</span>
+          <span class="shop__enter">${s.emoji} <span></span> →</span>
+        </button>
+        <div class="shop__info">
+          <div><p class="shop__tag"></p><h3></h3></div>
+          <p class="shop__desc"></p>
+        </div>
+      </article>`).join("");
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver(es => es.forEach(e => {
+        if (e.isIntersecting) { e.target.classList.add("is-in"); io.unobserve(e.target); }
+      }), { threshold: .15 });
+      $$(".shop").forEach(el => io.observe(el));
+    } else $$(".shop").forEach(el => el.classList.add("is-in"));
+  }
+
+  /* ---------- Hero: scrolling walks down the street ---------- */
+  const hero = $("#hero"), heroImg = $("#hero-img"), heroCopy = $("#hero-copy"), heroScroll = $("#hero-scroll");
+  const floats = $$(".float"), header = $("#header");
+  let ticking = false;
+  function onScroll() {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      ticking = false;
+      const y = scrollY, range = hero.offsetHeight - innerHeight;
+      const p = clamp(y / range);
+      header.classList.toggle("is-solid", y > 40);
+      if (y > hero.offsetHeight + 50) return;
+      heroImg.style.transform = `scale(${1 + p * .85})`;
+      heroCopy.style.opacity = clamp(1 - p * 2.4);
+      heroCopy.style.transform = `translateY(${p * -90}px) scale(${1 + p * .15})`;
+      heroScroll.style.opacity = clamp(1 - p * 8);
+      floats.forEach(f => {
+        const sp = +f.dataset.speed, r = +f.dataset.rot;
+        f.style.transform = `translate3d(0, ${sp * p}px, 0) rotate(${r * p * 3}deg) scale(${1 + p * .7})`;
+      });
+    });
+  }
+  addEventListener("scroll", onScroll, { passive: true });
+  addEventListener("resize", onScroll);
+
+  /* ---------- Speech ---------- */
+  function say(text) {
+    if (!("speechSynthesis" in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text.replace(/«|»/g, ""));
+    u.lang = "fr-FR"; u.rate = .85;
+    const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith("fr"));
+    if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  }
+  const canSpeak = () => "speechSynthesis" in window;
+
+  /* ---------- Study component: flashcards + quiz ---------- */
+  const allWords = () => [
+    ...C.songs.flatMap(s => [...s.words, ...s.phrases]),
+    ...C.films.flatMap(f => f.words),
+    ...C.cafe.flatMap(c => c.words)
+  ];
+  const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const knownKey = k => `rdp-known:${k}`;
+  const loadKnown = k => { try { return new Set(JSON.parse(localStorage.getItem(knownKey(k)) || "[]")); } catch (_) { return new Set(); } };
+  const saveKnown = (k, s) => { try { localStorage.setItem(knownKey(k), JSON.stringify([...s])); } catch (_) {} };
+
+  function cardsView(host, items, key) {
+    let order = items.map((_, i) => i), pos = 0, flipped = false;
+    const known = loadKnown(key);
+    function draw() {
+      const it = items[order[pos]];
+      const note = L(it.note);
+      host.innerHTML = `
+        <div class="deck__count"><span>${pos + 1} / ${items.length}</span><span>${known.size}/${items.length} ${esc(t("card.progress"))}</span></div>
+        <div class="bar"><i style="width:${(known.size / items.length) * 100}%"></i></div>
+        <div class="card ${flipped ? "is-flipped" : ""}" id="card" role="button" tabindex="0" aria-label="${esc(t("card.flip"))}">
+          <div class="card__in">
+            <div class="card__face card__front"><small>🇫🇷</small><b>${esc(it.fr)}</b><small>${esc(t("card.flip"))}</small></div>
+            <div class="card__face card__back"><small>${lang === "tr" ? "🇹🇷" : "🇬🇧"}</small><b>${esc(L(it))}</b>${note ? `<span>${esc(note)}</span>` : ""}</div>
+          </div>
+        </div>
+        <div class="deck__btns">
+          ${canSpeak() ? `<button class="btn btn--ghost btn--sm" id="d-say" type="button">🔊 ${esc(t("listen"))}</button>` : ""}
+          <button class="btn btn--ghost btn--sm" id="d-again" type="button">${esc(t("card.again"))}</button>
+          <button class="btn btn--gold btn--sm" id="d-known" type="button">✓ ${esc(t("card.known"))}</button>
+          <button class="btn btn--ghost btn--sm" id="d-shuffle" type="button">⇄ ${esc(t("card.shuffle"))}</button>
+        </div>`;
+      const card = $("#card", host);
+      const flip = () => { flipped = !flipped; card.classList.toggle("is-flipped", flipped); };
+      card.addEventListener("click", flip);
+      card.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } });
+      const next = () => { pos = (pos + 1) % items.length; flipped = false; draw(); };
+      $("#d-again", host).onclick = next;
+      $("#d-known", host).onclick = () => { known.add(order[pos]); saveKnown(key, known); next(); };
+      $("#d-shuffle", host).onclick = () => { order = shuffle(order); pos = 0; flipped = false; draw(); };
+      const s = $("#d-say", host); if (s) s.onclick = () => say(it.fr);
+    }
+    draw();
+  }
+
+  function quizView(host, items, onCta) {
+    const pool = allWords();
+    const questions = shuffle(items).slice(0, Math.min(6, items.length));
+    let i = 0, score = 0;
+    function ask() {
+      if (i >= questions.length) return end();
+      const it = questions[i], right = L(it);
+      const isSentence = x => /[.?!]/.test(x.fr) || x.fr.trim().split(/\s+/).length > 3;
+      const uniq = (p, k, a) => a.findIndex(x => L(x) === L(p)) === k;
+      const ok = p => L(p) && L(p) !== right;
+      const same = shuffle(items.filter(ok));                                   // same set first
+      const similar = shuffle(pool.filter(p => ok(p) && isSentence(p) === isSentence(it))); // then same kind
+      const wrong = [...same, ...similar].filter(uniq).slice(0, 3);
+      const opts = shuffle([right, ...wrong.map(L)]);
+      host.innerHTML = `
+        <p class="quiz__lab">${esc(t("quiz.q"))} · ${i + 1}/${questions.length}</p>
+        <p class="quiz__q">${esc(it.fr)}</p>
+        <div class="opts">${opts.map(o => `<button class="opt" type="button" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div>
+        <div class="quiz__foot"><span>${canSpeak() ? `<button class="say" id="q-say" type="button" aria-label="${esc(t("listen"))}">🔊</button>` : ""}</span><span>${score} ✓</span></div>
+        <div id="q-next"></div>`;
+      const s = $("#q-say", host); if (s) s.onclick = () => say(it.fr);
+      $$(".opt", host).forEach(b => b.onclick = () => {
+        const ok = b.dataset.v === right;
+        if (ok) score++;
+        $$(".opt", host).forEach(o => { o.disabled = true; if (o.dataset.v === right) o.classList.add("is-ok"); });
+        if (!ok) b.classList.add("is-bad");
+        $("#q-next", host).innerHTML = `<button class="btn btn--gold btn--sm" id="q-go" type="button" style="margin-top:1rem;width:100%">${esc(t("quiz.next"))} →</button>`;
+        $("#q-go", host).onclick = () => { i++; ask(); };
+        $("#q-go", host).focus();
+      });
+    }
+    function end() {
+      const r = score / questions.length;
+      host.innerHTML = `
+        <div class="score">
+          <p class="quiz__lab">${esc(t("quiz.score"))}</p>
+          <b>${score}/${questions.length}</b>
+          <p>${esc(t(r >= .8 ? "quiz.great" : r >= .5 ? "quiz.ok" : "quiz.low"))}</p>
+          <button class="btn btn--gold" id="q-retry" type="button">${esc(t("quiz.retry"))}</button>
+        </div>
+        <div class="box"><p>${esc(t("quiz.cta"))}</p><button class="btn btn--ghost btn--sm" id="q-cta" type="button" style="margin-top:.8rem">${esc(t("nav.book"))} →</button></div>`;
+      $("#q-retry", host).onclick = () => quizView(host, items, onCta);
+      $("#q-cta", host).onclick = onCta;
+    }
+    ask();
+  }
+
+  // Tabs wrapper used by songs, films and the café
+  function tabbed(host, tabs) {
+    host.innerHTML = `<div class="tabs" role="tablist">${tabs.map((tb, i) => `<button type="button" role="tab" data-i="${i}" aria-selected="${i === 0}">${esc(tb.label)}</button>`).join("")}</div><div id="tab-body"></div>`;
+    const body = $("#tab-body", host);
+    const show = i => { $$("[role=tab]", host).forEach((b, k) => b.setAttribute("aria-selected", String(k === i))); body.innerHTML = ""; tabs[i].render(body); };
+    $$("[role=tab]", host).forEach(b => b.onclick = () => show(+b.dataset.i));
+    show(0);
+  }
+
+  const goBook = () => openShop("institut", true);
+
+  /* ---------- Shop views ---------- */
+  let redraw = () => {};
+  const body = () => $("#panel-body");
+  const head = (id, extra = "") => `<div class="p-head"><p class="eyebrow">${esc(shopById(id).emoji)} ${esc(t(`shop.${id}.tag`))}</p><h2 id="panel-title">${esc(t(`shop.${id}.name`))}</h2>${extra}</div>`;
+  const levelChips = (levels, cur) => `<div class="chips" role="group" aria-label="${esc(t("level"))}"><button class="chip" type="button" data-lvl="" aria-pressed="${cur === ""}">${esc(t("all"))}</button>${levels.map(l => `<button class="chip" type="button" data-lvl="${l}" aria-pressed="${cur === l}">${l}</button>`).join("")}</div>`;
+
+  function viewDisquaire(selected = null, lvl = "") {
+    redraw = () => viewDisquaire(selected, lvl);
+    const el = body(); el.scrollTop = 0;
+    if (selected === null) {
+      const list = C.songs.filter(s => !lvl || s.level === lvl);
+      el.innerHTML = head("disquaire", `<p>${esc(t("shop.disquaire.desc"))}</p>`) + levelChips(["A1", "A2", "B1", "B2"], lvl) +
+        `<div class="list">${list.map(s => `<button class="item" type="button" data-song="${s.id}"><span class="item__disc"></span><span><span class="item__t">${esc(s.title)}</span><span class="item__s" style="display:block">${esc(s.artist)}</span></span><span class="lvl">${s.level}</span></button>`).join("")}</div>
+        <p class="fine">${esc(t("play.note"))}</p>`;
+      $$("[data-lvl]", el).forEach(b => b.onclick = () => viewDisquaire(null, b.dataset.lvl));
+      $$("[data-song]", el).forEach(b => b.onclick = () => viewDisquaire(b.dataset.song, lvl));
+      return;
+    }
+    const s = C.songs.find(x => x.id === selected);
+    el.innerHTML = `<button class="back" type="button" id="bk">${esc(t("back"))}</button>
+      <div class="p-head"><p class="eyebrow">${esc(s.artist)} · <span class="lvl">${s.level}</span></p><h2 id="panel-title">${esc(s.title)}</h2></div>
+      <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${s.yt}?rel=0&modestbranding=1" title="${esc(s.title)}" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+      <div class="links"><a class="btn btn--ghost btn--sm" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${s.yt}">▶ ${esc(t("play.openYt"))}</a><a class="btn btn--ghost btn--sm" target="_blank" rel="noopener" href="${s.spotify}">♫ ${esc(t("play.spotify"))}</a></div>
+      <div class="why"><b>${esc(t("why"))}</b>${esc(L(s.why))}</div><div id="tabs"></div>`;
+    $("#bk", el).onclick = () => viewDisquaire(null, lvl);
+    const all = [...s.phrases, ...s.words];
+    tabbed($("#tabs", el), [
+      { label: t("tab.lines"), render: h => { h.innerHTML = s.phrases.map((p, i) => `<div class="line"><div class="line__fr"><span>${esc(p.fr)}</span>${canSpeak() ? `<button class="say" type="button" data-i="${i}" aria-label="${esc(t("listen"))}">🔊</button>` : ""}</div><p class="line__tr">${esc(L(p))}</p>${p.note ? `<p class="line__note">${esc(L(p.note))}</p>` : ""}</div>`).join(""); $$(".say", h).forEach(b => b.onclick = () => say(s.phrases[+b.dataset.i].fr)); } },
+      { label: t("tab.cards"), render: h => cardsView(h, all, `song:${s.id}`) },
+      { label: t("tab.quiz"), render: h => quizView(h, all, goBook) }
+    ]);
+  }
+
+  function viewCinema(selected = null, lvl = "") {
+    redraw = () => viewCinema(selected, lvl);
+    const el = body(); el.scrollTop = 0;
+    if (selected === null) {
+      const list = C.films.filter(f => !lvl || f.level === lvl);
+      el.innerHTML = head("cinema", `<p>${esc(t("shop.cinema.desc"))}</p>`) + levelChips(["A1", "A2", "B1", "B2"], lvl) +
+        `<div class="list">${list.map(f => `<button class="item" type="button" data-film="${f.id}"><span class="item__icon">🎞️</span><span><span class="item__t">${esc(f.title)}</span><span class="item__s" style="display:block">${esc(L(f.kind))}</span></span><span class="lvl">${f.level}</span></button>`).join("")}</div>
+        <p class="fine">${esc(t("play.note"))}</p>`;
+      $$("[data-lvl]", el).forEach(b => b.onclick = () => viewCinema(null, b.dataset.lvl));
+      $$("[data-film]", el).forEach(b => b.onclick = () => viewCinema(b.dataset.film, lvl));
+      return;
+    }
+    const f = C.films.find(x => x.id === selected);
+    el.innerHTML = `<button class="back" type="button" id="bk">${esc(t("back"))}</button>
+      <div class="p-head"><p class="eyebrow">${esc(L(f.kind))} · <span class="lvl">${f.level}</span></p><h2 id="panel-title">${esc(f.title)}</h2></div>
+      <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${f.yt}?rel=0&modestbranding=1" title="${esc(f.title)}" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+      <div class="links"><a class="btn btn--gold btn--sm" target="_blank" rel="noopener" href="${f.netflix}">▶ ${esc(t("play.netflix"))}</a><a class="btn btn--ghost btn--sm" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${f.yt}">${esc(t("play.openYt"))}</a></div>
+      <div class="why"><b>${esc(t("why"))}</b>${esc(L(f.why))}</div><div id="tabs"></div>`;
+    $("#bk", el).onclick = () => viewCinema(null, lvl);
+    tabbed($("#tabs", el), [
+      { label: t("tab.cards"), render: h => cardsView(h, f.words, `film:${f.id}`) },
+      { label: t("tab.quiz"), render: h => quizView(h, f.words, goBook) }
+    ]);
+  }
+
+  function viewLibrairie() {
+    redraw = viewLibrairie;
+    const el = body(); el.scrollTop = 0;
+    el.innerHTML = head("librairie", `<p>${esc(t("lib.lead"))}</p>`) +
+      `<div class="books">${C.books.map(b => `<a class="book" style="--c:${b.color}" href="${b.file}" download><small>DELF</small><b>${b.level}</b><span>⬇ ${esc(t("lib.dl"))}</span></a>`).join("")}</div>
+      <div class="box"><h3 style="font-size:1.6rem">${esc(t("lib.kwT"))}</h3><p style="margin-top:.4rem;color:rgba(246,239,224,.75)">${esc(t("lib.kwP"))}</p>
+      <div class="kw">${C.keywords.map(k => `<span>${k[0]}<small>${esc(L(k[1]))}</small></span>`).join("")}</div>
+      <a class="btn btn--gold btn--sm" target="_blank" rel="noopener" href="https://ig.me/m/${CONFIG.instagram}">${esc(t("lib.kwBtn"))}</a></div>`;
+  }
+
+  function viewCafe(selected = null) {
+    redraw = () => viewCafe(selected);
+    const el = body(); el.scrollTop = 0;
+    if (selected === null) {
+      el.innerHTML = head("cafe", `<p>${esc(t("cafe.pick"))}</p>`) +
+        `<div class="list">${C.cafe.map(c => `<button class="item" type="button" data-c="${c.id}"><span class="item__icon">${c.icon}</span><span><span class="item__t">${esc(L(c.name))}</span><span class="item__s" style="display:block">${c.words.length} ${lang === "tr" ? "ifade" : lang === "fr" ? "phrases" : "phrases"}</span></span></button>`).join("")}</div>`;
+      $$("[data-c]", el).forEach(b => b.onclick = () => viewCafe(b.dataset.c));
+      return;
+    }
+    const c = C.cafe.find(x => x.id === selected);
+    el.innerHTML = `<button class="back" type="button" id="bk">${esc(t("back"))}</button>
+      <div class="p-head"><p class="eyebrow">${c.icon} ${esc(t("shop.cafe.tag"))}</p><h2 id="panel-title">${esc(L(c.name))}</h2></div><div id="tabs"></div>`;
+    $("#bk", el).onclick = () => viewCafe(null);
+    tabbed($("#tabs", el), [
+      { label: t("tab.cards"), render: h => cardsView(h, c.words, `cafe:${c.id}`) },
+      { label: t("tab.quiz"), render: h => quizView(h, c.words, goBook) }
+    ]);
+  }
+
+  function viewInstitut() {
+    redraw = viewInstitut;
+    const el = body(); el.scrollTop = 0;
+    const lv = [["A1", 550], ["A2", 600], ["B1", 650], ["B2", 700], ["C1", 750]];
+    el.innerHTML = head("institut") +
+      `<div class="about"><img src="img/esma.webp" alt="Esma" width="560" height="1067"><div><h3 style="font-size:1.7rem">${esc(t("ins.title"))}</h3><p style="margin-top:.4rem;color:rgba(246,239,224,.8);font-size:.95rem">${esc(t("ins.p"))}</p></div></div>
+      <p class="fine" style="margin:0 0 1rem">${esc(t("ins.facts"))}</p>
+      <h3 style="font-size:1.6rem;margin-top:1.2rem">${esc(t("ins.priceT"))}</h3>
+      <div class="price"><div><b>${esc(t("ins.trial"))}</b><span>${esc(t("ins.trialSub"))}</span></div><strong>${esc(t("ins.free"))}</strong></div>
+      <div class="price" style="display:block"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:1rem"><div><b>${esc(t("ins.private"))}</b><span>${esc(t("ins.privateSub"))}</span></div><strong>550<small> TL</small></strong></div>
+        <div class="lv">${lv.map(l => `<i><em>${l[0]}</em>${l[1]}</i>`).join("")}</div></div>
+      <div class="price"><div><b>${esc(t("ins.group"))}</b><span>${esc(t("ins.groupSub"))}</span></div><strong>350<small> TL</small></strong></div>
+      <p class="fine">${esc(t("ins.note"))}</p>
+      <h3 style="font-size:1.6rem;margin-top:1.6rem">${esc(t("ins.formT"))}</h3>
+      <form class="form" id="bf" novalidate>
+        <div class="field field--full"><label for="f-name">${esc(t("f.name"))}</label><input id="f-name" type="text" autocomplete="given-name"></div>
+        <div class="field field--full"><span class="lab">${esc(t("f.lang"))}</span><div class="seg"><label><input type="radio" name="lang" value="${esc(t("f.fr"))}" checked><span>🇫🇷 ${esc(t("f.fr"))}</span></label><label><input type="radio" name="lang" value="${esc(t("f.en"))}"><span>🇬🇧 ${esc(t("f.en"))}</span></label></div></div>
+        <div class="field"><label for="f-goal">${esc(t("f.goal"))}</label><select id="f-goal">${[1, 2, 3, 4, 5].map(n => `<option>${esc(t("f.g" + n))}</option>`).join("")}</select></div>
+        <div class="field"><label for="f-level">${esc(t("f.level"))}</label><select id="f-level"><option>${esc(t("f.l0"))}</option><option>A1</option><option>A2</option><option>B1</option><option>B2+</option><option>${esc(t("f.l5"))}</option></select></div>
+        <div class="field"><label for="f-type">${esc(t("f.type"))}</label><select id="f-type"><option>${esc(t("f.t1"))}</option><option>${esc(t("f.t2"))}</option><option>${esc(t("f.t3"))}</option></select></div>
+        <div class="field"><label for="f-time">${esc(t("f.time"))}</label><input id="f-time" type="text" placeholder="${esc(t("f.timePh"))}"></div>
+        <button class="btn btn--wa" type="submit" id="f-send">${esc(t("f.submit"))}</button>
+        <p class="form__err" id="f-err" role="alert" hidden>${esc(t("f.err"))}</p>
+        <p class="form__hint">${esc(t("f.hint"))}</p>
+      </form>
+      ${CONFIG.calendar ? `<a class="btn btn--ghost btn--sm" style="margin-top:1rem" target="_blank" rel="noopener" href="${CONFIG.calendar}">📅 Calendar</a>` : ""}
+      <div class="faq" style="margin-top:1.8rem"><h3 style="font-size:1.6rem;margin-bottom:.4rem">${esc(t("faq.title"))}</h3>${[1, 2, 3, 4].map(n => `<details><summary>${esc(t("faq.q" + n))}</summary><p>${esc(t("faq.a" + n))}</p></details>`).join("")}</div>`;
+    $("#bf", el).addEventListener("submit", e => {
+      e.preventDefault();
+      const name = $("#f-name", el).value.trim();
+      if (!name) { $("#f-err", el).hidden = false; $("#f-name", el).focus(); return; }
+      $("#f-err", el).hidden = true;
+      const lines = [t("msg.hello"), `${t("msg.name")}: ${name}`, `${t("msg.lang")}: ${$("input[name=lang]:checked", el).value}`,
+        `${t("msg.goal")}: ${$("#f-goal", el).value}`, `${t("msg.level")}: ${$("#f-level", el).value}`, `${t("msg.type")}: ${$("#f-type", el).value}`];
+      const time = $("#f-time", el).value.trim(); if (time) lines.push(`${t("msg.time")}: ${time}`);
+      window.open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(lines.join("\n"))}`, "_blank", "noopener");
+    });
+  }
+
+  const VIEWS = { disquaire: viewDisquaire, cinema: viewCinema, librairie: viewLibrairie, cafe: viewCafe, institut: viewInstitut };
+
+  /* ---------- Walk in / out ---------- */
+  const walk = $("#walk"), wFront = $("#walk-front"), wIn = $("#walk-in"), panel = $("#panel");
+  let current = null, timers = [], lastFocus = null;
+  const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+  const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
+
+  function openShop(id, fromInside = false) {
+    const s = shopById(id); if (!s) return;
+    clearTimers();
+    lastFocus = document.activeElement;
+    if (fromInside && current) {
+      // Already indoors: just swap rooms with a short fade
+      current = id;
+      wIn.style.backgroundImage = `url(${s.inside})`;
+      VIEWS[id]();
+      history.replaceState(null, "", `#entrer-${id}`);
+      panel.focus({ preventScroll: true });
+      return;
+    }
+    current = id;
+    wFront.style.backgroundImage = `url(${s.front})`;
+    wFront.style.transformOrigin = `${s.door[0]}% ${s.door[1]}%`;
+    wFront.style.setProperty("--zoom", s.zoom);
+    wIn.style.backgroundImage = `url(${s.inside})`;
+    VIEWS[id]();
+    walk.hidden = false; walk.setAttribute("aria-hidden", "false");
+    document.body.classList.add("is-walking");
+    walk.classList.remove("is-go", "is-in");
+    void walk.offsetWidth;
+    history.replaceState(null, "", `#entrer-${id}`);
+    requestAnimationFrame(() => walk.classList.add("is-go"));
+    later(() => walk.classList.add("is-in"), reduced ? 30 : 950);
+    later(() => panel.focus({ preventScroll: true }), reduced ? 80 : 1500);
+  }
+
+  function closeShop() {
+    if (!current) return;
+    clearTimers();
+    walk.classList.remove("is-in");
+    later(() => walk.classList.remove("is-go"), reduced ? 10 : 350);
+    later(() => {
+      walk.hidden = true; walk.setAttribute("aria-hidden", "true");
+      document.body.classList.remove("is-walking");
+      current = null;
+      history.replaceState(null, "", location.pathname + location.search);
+      if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+    }, reduced ? 30 : 1500);
+    if ("speechSynthesis" in window) speechSynthesis.cancel();
+  }
+
+  document.addEventListener("click", e => {
+    const o = e.target.closest("[data-open]");
+    if (o) { e.preventDefault(); openShop(o.dataset.open, !!current); }
+  });
+  $("#walk-exit").addEventListener("click", closeShop);
+  addEventListener("keydown", e => {
+    if (e.key === "Escape" && current) closeShop();
+    if (e.key === "Tab" && current && !walk.hidden) {
+      const f = $$("button:not([disabled]), a[href], input, select, summary, [tabindex='0']", walk).filter(x => x.offsetParent !== null);
+      if (!f.length) return;
+      const first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === panel)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+
+  /* ---------- Language buttons ---------- */
+  function setLang(l) {
+    if (!I18N[l]) l = "tr";
+    lang = l;
+    try { localStorage.setItem("rdp-lang", l); } catch (_) {}
+    applyStatic();
+    if (current) redraw();
+  }
+  $$(".lang button").forEach(b => b.addEventListener("click", () => setLang(b.dataset.lang)));
+
+  /* ---------- Start ---------- */
+  renderShops();
+  let saved = null; try { saved = localStorage.getItem("rdp-lang"); } catch (_) {}
+  const q = new URLSearchParams(location.search).get("lang");
+  setLang(q || saved || "tr");
+  onScroll();
+  const ready = () => document.body.classList.add("is-ready");
+  if (heroImg.complete) ready(); else heroImg.addEventListener("load", ready);
+  setTimeout(ready, 2500);
+  const m = location.hash.match(/^#entrer-(\w+)/);
+  if (m && VIEWS[m[1]]) setTimeout(() => openShop(m[1]), 400);
+})();

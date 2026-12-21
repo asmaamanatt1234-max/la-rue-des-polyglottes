@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>La Rue des Polyglottes | Fransızca öğrenenlerin sokağı</title>
+  <meta name="description" content="Paris'te bir sokak: şarkılar, filmler, kitapçıklar ve günlük ifadelerle Fransızca öğren. Esma Polyglot ile online Fransızca ve İngilizce dersleri.">
+  <meta property="og:title" content="La Rue des Polyglottes">
+  <meta property="og:description" content="Fransızca öğrenenler için Paris'te bir sokak.">
+  <meta property="og:image" content="img/street.webp">
+  <meta name="theme-color" content="#0b1220">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b1220'/%3E%3Ctext x='50%25' y='56%25' text-anchor='middle' dominant-baseline='middle' font-family='Georgia,serif' font-style='italic' font-size='40' fill='%23e0b23a'%3EP%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="header" id="header">
+  <a class="logo" href="#top" id="logo">Esma <span>polyglot</span></a>
+  <nav class="nav" id="nav" aria-label="Main">
+    <a href="#boutiques" data-i18n="nav.shops">Dükkânlar</a>
+  </nav>
+  <div class="lang" role="group" aria-label="Language">
+    <button type="button" data-lang="tr" id="lang-tr">TR</button>
+    <button type="button" data-lang="en" id="lang-en">EN</button>
+    <button type="button" data-lang="fr" id="lang-fr">FR</button>
+  </div>
+  <button class="btn btn--gold btn--sm" id="header-book" type="button" data-open="institut" data-i18n="nav.book">Ders al</button>
+</header>
+
+<main id="top">
+  <!-- HERO: scrolling walks down the street -->
+  <section class="hero" id="hero">
+    <div class="hero__stage">
+      <picture class="hero__pic">
+        <source media="(max-width: 700px)" srcset="img/street-m.webp">
+        <img id="hero-img" src="img/street.webp" alt="Rainy cobblestone street in Paris at dusk with small colourful shopfronts" fetchpriority="high">
+      </picture>
+      <div class="hero__shade"></div>
+      <img class="float f1" data-speed="-260" data-rot="40" src="img/o-vinyl.webp" alt="" aria-hidden="true">
+      <img class="float f2" data-speed="-420" data-rot="-30" src="img/o-reel.webp" alt="" aria-hidden="true">
+      <img class="float f3" data-speed="-320" data-rot="25" src="img/o-book.webp" alt="" aria-hidden="true">
+      <img class="float f4" data-speed="-520" data-rot="-45" src="img/o-croissant.webp" alt="" aria-hidden="true">
+      <img class="float f5" data-speed="-380" data-rot="30" src="img/o-ticket.webp" alt="" aria-hidden="true">
+      <img class="float f6" data-speed="-600" data-rot="90" src="img/o-leaves.webp" alt="" aria-hidden="true">
+      <div class="hero__copy" id="hero-copy">
+        <p class="eyebrow" data-i18n="hero.eyebrow">Esma Polyglot sunar</p>
+        <h1 data-i18n="hero.title">La Rue des Polyglottes</h1>
+        <p class="hero__sub" data-i18n="hero.sub">Fransızca öğrenenler için Paris'te bir sokak.</p>
+      </div>
+      <div class="hero__scroll" id="hero-scroll"><span data-i18n="hero.scroll">Sokakta yürümek için kaydır</span><i></i></div>
+    </div>
+  </section>
+
+  <!-- THE SHOPS (filled by app.js) -->
+  <section class="street" id="boutiques">
+    <div class="street__head">
+      <p class="eyebrow" data-i18n="street.eyebrow">Sokaktaki dükkânlar</p>
+      <h2 data-i18n="street.title">Hangi kapıdan girmek istersin?</h2>
+      <p data-i18n="street.lead">Her dükkân Fransızcanın ayrı bir yüzü.</p>
+    </div>
+    <div id="shops"></div>
+  </section>
+</main>
+
+<footer class="footer"><span data-i18n="foot">Esma Polyglot için ❤️ ile yapıldı</span> · <a href="https://instagram.com/esma_polyglot" target="_blank" rel="noopener" id="footer-ig">@esma_polyglot</a></footer>
+
+<!-- Walk-in overlay -->
+<div class="walk" id="walk" hidden aria-hidden="true">
+  <div class="walk__front" id="walk-front"></div>
+  <div class="walk__in" id="walk-in"></div>
+  <div class="walk__dark"></div>
+  <button class="walk__exit" id="walk-exit" type="button"><span data-i18n="exit">Sokağa dön</span> ✕</button>
+  <section class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title" tabindex="-1">
+    <div class="panel__body" id="panel-body"></div>
+  </section>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
