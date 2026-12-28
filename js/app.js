@@ -304,7 +304,7 @@
     const el = body(); el.scrollTop = 0;
     const lv = [["A1", 550], ["A2", 600], ["B1", 650], ["B2", 700], ["C1", 750]];
     el.innerHTML = head("institut") +
-      `<div class="about"><img src="img/esma.webp" alt="Esma" width="560" height="1067"><div><h3 style="font-size:1.7rem">${esc(t("ins.title"))}</h3><p style="margin-top:.4rem;color:rgba(246,239,224,.8);font-size:.95rem">${esc(t("ins.p"))}</p></div></div>
+      `<div class="about"><img src="img/esma.webp" alt="Esma" width="800" height="800" style="border-radius:18px;object-fit:cover"><div><h3 style="font-size:1.7rem">${esc(t("ins.title"))}</h3><p style="margin-top:.4rem;color:rgba(246,239,224,.8);font-size:.95rem">${esc(t("ins.p"))}</p></div></div>
       <p class="fine" style="margin:0 0 1rem">${esc(t("ins.facts"))}</p>
       <h3 style="font-size:1.6rem;margin-top:1.2rem">${esc(t("ins.priceT"))}</h3>
       <div class="price"><div><b>${esc(t("ins.trial"))}</b><span>${esc(t("ins.trialSub"))}</span></div><strong>${esc(t("ins.free"))}</strong></div>
