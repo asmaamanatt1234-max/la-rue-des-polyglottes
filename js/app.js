@@ -75,13 +75,15 @@
   const hero = $("#hero"), heroImg = $("#hero-img"), heroCopy = $("#hero-copy"), heroScroll = $("#hero-scroll");
   const floats = $$(".float"), header = $("#header");
   let ticking = false;
-  const vid = $("#hero-vid"); let hasVid = false, vidTarget = 0, vidCur = 0;
+  const vid = $("#hero-vid"); let hasVid = false, vidTarget = 0, vidCur = 0, introP = 0;
   if (vid) {
     addEventListener("touchstart", () => { if (!hasVid) vid.load(); vid.play().then(() => vid.pause()).catch(() => {}); }, { once: true, passive: true });
     vid.addEventListener("loadeddata", () => { hasVid = true; hero.classList.add("has-vid"); vid.pause(); });
     (function loop() {
       if (hasVid && vid.duration) {
-        vidCur += (vidTarget - vidCur) * .12;
+        if (introP < .18 && scrollY < 5) introP += .0012;
+        const goal = Math.max(vidTarget, introP);
+        vidCur += (goal - vidCur) * .12;
         const t = vidCur * (vid.duration - .05);
         if (Math.abs(vid.currentTime - t) > .02 && !vid.seeking) vid.currentTime = t;
       }
@@ -232,52 +234,151 @@
   const head = (id, extra = "") => `<div class="p-head"><p class="eyebrow">${esc(shopById(id).emoji)} ${esc(t(`shop.${id}.tag`))}</p><h2 id="panel-title">${esc(t(`shop.${id}.name`))}</h2>${extra}</div>`;
   const levelChips = (levels, cur) => `<div class="chips" role="group" aria-label="${esc(t("level"))}"><button class="chip" type="button" data-lvl="" aria-pressed="${cur === ""}">${esc(t("all"))}</button>${levels.map(l => `<button class="chip" type="button" data-lvl="${l}" aria-pressed="${cur === l}">${l}</button>`).join("")}</div>`;
 
-  function viewDisquaire(selected = null, lvl = "") {
-    redraw = () => viewDisquaire(selected, lvl);
+  /* ---------- Music + cinema catalogue ---------- */
+  const PLATS = [
+    ["Spotify", q => `https://open.spotify.com/search/${q}`],
+    ["YouTube Music", q => `https://music.youtube.com/search?q=${q}`],
+    ["Apple Music", q => `https://music.apple.com/tr/search?term=${q}`],
+    ["SoundCloud", q => `https://soundcloud.com/search?q=${q}`],
+    ["Deezer", q => `https://www.deezer.com/search/${q}`]
+  ];
+  const platLinks = q => `<div class="plats">${PLATS.map(([n, f]) => `<a target="_blank" rel="noopener" href="${f(encodeURIComponent(q))}">${n}</a>`).join("")}</div>`;
+  const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const slug = s => norm(s).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const taughtKey = (a, ti) => slug(a + " " + ti);
+  const TAUGHT = new Map(C.songs.map(s => [taughtKey(s.artist, s.title), s]));
+  const SONGS = (() => {
+    const list = (window.SONGS || []).map(s => ({ ...s, id: taughtKey(s.artist, s.title) }));
+    C.songs.forEach(s => { if (!list.some(x => x.id === taughtKey(s.artist, s.title))) list.unshift({ artist: s.artist, title: s.title, level: s.level, genre: "Pop", yt: s.yt, id: taughtKey(s.artist, s.title) }); });
+    list.forEach(s => { const tt = TAUGHT.get(s.id); if (tt) { s.lesson = tt; s.yt = tt.yt; } });
+    return list.sort((a, b) => (b.lesson ? 1 : 0) - (a.lesson ? 1 : 0));
+  })();
+  const GENRES = [...new Set(SONGS.map(s => s.genre))];
+  const M = { q: "", genre: "", lvl: "", mode: "songs", shown: 40 };
+  const chipRow = (key, vals, cur, labelAll = t("all")) => `<div class="chips" data-key="${key}"><button class="chip" type="button" data-v="" aria-pressed="${cur === ""}">${esc(labelAll)}</button>${vals.map(v => `<button class="chip" type="button" data-v="${esc(v)}" aria-pressed="${cur === v}">${esc(v)}</button>`).join("")}</div>`;
+  const ytEmbed = (src, title) => `<div class="video"><iframe src="${src}" title="${esc(title)}" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`;
+  const waAsk = text => `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(text)}`;
+
+  function viewDisquaire(selected = null, artist = null) {
+    redraw = () => viewDisquaire(selected, artist);
     const el = body(); el.scrollTop = 0;
-    if (selected === null) {
-      const list = C.songs.filter(s => !lvl || s.level === lvl);
-      el.innerHTML = head("disquaire", `<p>${esc(t("shop.disquaire.desc"))}</p>`) + levelChips(["A1", "A2", "B1", "B2"], lvl) +
-        `<div class="list">${list.map(s => `<button class="item" type="button" data-song="${s.id}"><span class="item__disc"></span><span><span class="item__t">${esc(s.title)}</span><span class="item__s" style="display:block">${esc(s.artist)}</span></span><span class="lvl">${s.level}</span></button>`).join("")}</div>
-        <p class="fine">${esc(t("play.note"))}</p>`;
-      $$("[data-lvl]", el).forEach(b => b.onclick = () => viewDisquaire(null, b.dataset.lvl));
-      $$("[data-song]", el).forEach(b => b.onclick = () => viewDisquaire(b.dataset.song, lvl));
-      return;
+    if (selected) return songPage(el, SONGS.find(s => s.id === selected), artist);
+    if (artist) return artistPage(el, artist);
+    const q = norm(M.q);
+    const match = s => (!M.genre || s.genre === M.genre) && (!M.lvl || s.level === M.lvl) && (!q || norm(s.title + " " + s.artist).includes(q));
+    const list = SONGS.filter(match);
+    const artists = [...new Set(list.map(s => s.artist))].sort((a, b) => a.localeCompare(b, "fr"));
+    el.innerHTML = head("disquaire", `<p>${esc(t("mus.lead").replace("{n}", SONGS.length).replace("{a}", new Set(SONGS.map(s => s.artist)).size))}</p>`) +
+      `<input class="search" id="m-q" type="search" placeholder="${esc(t("mus.search"))}" value="${esc(M.q)}" autocomplete="off">
+      ${chipRow("genre", GENRES, M.genre)}${chipRow("lvl", ["A1", "A2", "B1", "B2"], M.lvl, t("level") + ": " + t("all"))}
+      <div class="seg"><button type="button" data-mode="songs" aria-pressed="${M.mode === "songs"}">♫ ${esc(t("mus.songs"))} (${list.length})</button><button type="button" data-mode="artists" aria-pressed="${M.mode === "artists"}">📁 ${esc(t("mus.artists"))} (${artists.length})</button></div>
+      <div id="m-res"></div><p class="fine">${esc(t("play.note"))}</p>`;
+    const res = $("#m-res", el);
+    if (M.mode === "artists") {
+      res.innerHTML = `<div class="folders">${artists.map(a => `<button type="button" class="folder" data-artist="${esc(a)}"><span class="folder__ic">📁</span><b>${esc(a)}</b><small>${SONGS.filter(s => s.artist === a).length} ${esc(t("mus.songs").toLowerCase())}</small></button>`).join("")}</div>`;
+    } else {
+      res.innerHTML = `<div class="list">${list.slice(0, M.shown).map(songRow).join("")}</div>` +
+        (list.length > M.shown ? `<button class="btn btn--ghost btn--sm" id="m-more" type="button" style="width:100%;margin-top:.8rem">${esc(t("mus.more"))} (${list.length - M.shown})</button>` : "") +
+        (!list.length ? `<p class="fine">${esc(t("mus.none"))}</p>` : "");
     }
-    const s = C.songs.find(x => x.id === selected);
+    const qi = $("#m-q", el);
+    qi.oninput = () => { M.q = qi.value; M.shown = 40; const pos = qi.selectionStart; viewDisquaire(); const n = $("#m-q"); n.focus(); n.setSelectionRange(pos, pos); };
+    $$(".chips", el).forEach(row => $$(".chip", row).forEach(b => b.onclick = () => { M[row.dataset.key] = b.dataset.v; M.shown = 40; viewDisquaire(); }));
+    $$("[data-mode]", el).forEach(b => b.onclick = () => { M.mode = b.dataset.mode; viewDisquaire(); });
+    $$("[data-song]", el).forEach(b => b.onclick = () => viewDisquaire(b.dataset.song));
+    $$("[data-artist]", el).forEach(b => b.onclick = () => viewDisquaire(null, b.dataset.artist));
+    const more = $("#m-more", el); if (more) more.onclick = () => { M.shown += 60; const y = el.scrollTop; viewDisquaire(); body().scrollTop = y; };
+  }
+  const songRow = s => `<button class="item" type="button" data-song="${s.id}"><span class="item__disc"></span><span><span class="item__t">${esc(s.title)}${s.lesson ? ` <span class="star">★ ${esc(t("mus.lesson"))}</span>` : ""}</span><span class="item__s" style="display:block">${esc(s.artist)} · ${esc(s.genre)}</span></span><span class="lvl">${s.level}</span></button>`;
+
+  function artistPage(el, a) {
+    const list = SONGS.filter(s => s.artist === a);
     el.innerHTML = `<button class="back" type="button" id="bk">${esc(t("back"))}</button>
-      <div class="p-head"><p class="eyebrow">${esc(s.artist)} · <span class="lvl">${s.level}</span></p><h2 id="panel-title">${esc(s.title)}</h2></div>
-      <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${s.yt}?rel=0&modestbranding=1" title="${esc(s.title)}" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
-      <div class="links"><a class="btn btn--ghost btn--sm" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${s.yt}">▶ ${esc(t("play.openYt"))}</a><a class="btn btn--ghost btn--sm" target="_blank" rel="noopener" href="${s.spotify}">♫ ${esc(t("play.spotify"))}</a></div>
-      <div class="why"><b>${esc(t("why"))}</b>${esc(L(s.why))}</div><div id="tabs"></div>`;
-    $("#bk", el).onclick = () => viewDisquaire(null, lvl);
-    const all = [...s.phrases, ...s.words];
-    tabbed($("#tabs", el), [
-      { label: t("tab.lines"), render: h => { h.innerHTML = s.phrases.map((p, i) => `<div class="line"><div class="line__fr"><span>${esc(p.fr)}</span>${canSpeak() ? `<button class="say" type="button" data-i="${i}" aria-label="${esc(t("listen"))}">🔊</button>` : ""}</div><p class="line__tr">${esc(L(p))}</p>${p.note ? `<p class="line__note">${esc(L(p.note))}</p>` : ""}</div>`).join(""); $$(".say", h).forEach(b => b.onclick = () => say(s.phrases[+b.dataset.i].fr)); } },
-      { label: t("tab.cards"), render: h => cardsView(h, all, `song:${s.id}`) },
-      { label: t("tab.quiz"), render: h => quizView(h, all, goBook) }
-    ]);
+      <div class="p-head"><p class="eyebrow">📁 ${esc(t("mus.artist"))}</p><h2 id="panel-title">${esc(a)}</h2></div>
+      <p class="fine" style="margin:.2rem 0 .5rem">${esc(t("mus.allApps"))}</p>${platLinks(a)}
+      <div class="list" style="margin-top:1rem">${list.map(songRow).join("")}</div>`;
+    $("#bk", el).onclick = () => viewDisquaire();
+    $$("[data-song]", el).forEach(b => b.onclick = () => viewDisquaire(b.dataset.song, a));
   }
 
-  function viewCinema(selected = null, lvl = "") {
-    redraw = () => viewCinema(selected, lvl);
-    const el = body(); el.scrollTop = 0;
-    if (selected === null) {
-      const list = C.films.filter(f => !lvl || f.level === lvl);
-      el.innerHTML = head("cinema", `<p>${esc(t("shop.cinema.desc"))}</p>`) + levelChips(["A1", "A2", "B1", "B2"], lvl) +
-        `<div class="list">${list.map(f => `<button class="item" type="button" data-film="${f.id}"><span class="item__icon">🎞️</span><span><span class="item__t">${esc(f.title)}</span><span class="item__s" style="display:block">${esc(L(f.kind))}</span></span><span class="lvl">${f.level}</span></button>`).join("")}</div>
-        <p class="fine">${esc(t("play.note"))}</p>`;
-      $$("[data-lvl]", el).forEach(b => b.onclick = () => viewCinema(null, b.dataset.lvl));
-      $$("[data-film]", el).forEach(b => b.onclick = () => viewCinema(b.dataset.film, lvl));
-      return;
+  function songPage(el, s, fromArtist) {
+    const q = `${s.artist} ${s.title}`;
+    const video = s.yt ? ytEmbed(`https://www.youtube-nocookie.com/embed/${s.yt}?rel=0&modestbranding=1`, s.title)
+      : `<a class="btn btn--ghost btn--sm" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(q)}">▶ YouTube</a>`;
+    el.innerHTML = `<button class="back" type="button" id="bk">${esc(t("back"))}</button>
+      <div class="p-head"><p class="eyebrow"><a href="#" id="to-artist" style="color:inherit">📁 ${esc(s.artist)}</a> · ${esc(s.genre)} · <span class="lvl">${s.level}</span></p><h2 id="panel-title">${esc(s.title)}</h2></div>
+      ${video}
+      <p class="fine" style="margin:.6rem 0 .4rem">${esc(t("mus.listenOn"))}</p>${platLinks(q)}
+      ${s.lesson ? `<div class="why"><b>${esc(t("why"))}</b>${esc(L(s.lesson.why))}</div><div id="tabs"></div>`
+        : `<div class="box" style="margin-top:1.2rem"><p>${esc(t("mus.noLesson"))}</p><a class="btn btn--gold btn--sm" style="margin-top:.8rem" target="_blank" rel="noopener" href="${waAsk(t("mus.askWa").replace("{s}", q))}">${esc(t("mus.askBtn"))}</a></div>`}`;
+    $("#bk", el).onclick = () => viewDisquaire(null, fromArtist);
+    $("#to-artist", el).onclick = e => { e.preventDefault(); viewDisquaire(null, s.artist); };
+    if (s.lesson) {
+      const ls = s.lesson, all = [...ls.phrases, ...ls.words];
+      tabbed($("#tabs", el), [
+        { label: t("tab.lines"), render: h => { h.innerHTML = ls.phrases.map((p, i) => `<div class="line"><div class="line__fr"><span>${esc(p.fr)}</span>${canSpeak() ? `<button class="say" type="button" data-i="${i}" aria-label="${esc(t("listen"))}">🔊</button>` : ""}</div><p class="line__tr">${esc(L(p))}</p>${p.note ? `<p class="line__note">${esc(L(p.note))}</p>` : ""}</div>`).join(""); $$(".say", h).forEach(b => b.onclick = () => say(ls.phrases[+b.dataset.i].fr)); } },
+        { label: t("tab.cards"), render: h => cardsView(h, all, `song:${ls.id}`) },
+        { label: t("tab.quiz"), render: h => quizView(h, all, goBook) }
+      ]);
     }
-    const f = C.films.find(x => x.id === selected);
+  }
+
+  const CI = { tab: "series", lang: "fr", lvl: "", genre: "" };
+  function viewCinema(selected = null, kind = null) {
+    redraw = () => viewCinema(selected, kind);
+    const el = body(); el.scrollTop = 0;
+    if (selected && kind === "series") return seriesPage(el, window.SERIES.find(x => x.id === selected));
+    if (selected) return filmPage(el, C.films.find(x => x.id === selected));
+    const tabs = [["series", "🎞️ " + t("cin.series")], ["films", "🎬 " + t("cin.films")], ["free", "🆓 " + t("cin.free")]];
+    let inner = "";
+    if (CI.tab === "series") {
+      const G = ["sitcom", "anim", "scifi", "learn"];
+      const list = window.SERIES.filter(x => x.lang === CI.lang && (!CI.lvl || x.level === CI.lvl) && (!CI.genre || x.genre === CI.genre));
+      inner = `<div class="seg"><button type="button" data-clang="fr" aria-pressed="${CI.lang === "fr"}">🇫🇷 Français</button><button type="button" data-clang="en" aria-pressed="${CI.lang === "en"}">🇬🇧 English</button></div>
+        ${chipRow("lvl", ["A1", "A2", "B1", "B2"], CI.lvl, t("level") + ": " + t("all"))}
+        <div class="chips" data-key="genre"><button class="chip" type="button" data-v="" aria-pressed="${CI.genre === ""}">${esc(t("all"))}</button>${G.map(g => `<button class="chip" type="button" data-v="${g}" aria-pressed="${CI.genre === g}">${esc(t("g." + g))}</button>`).join("")}</div>
+        <div class="list">${list.map(x => `<button class="item" type="button" data-series="${x.id}"><span class="item__icon">📺</span><span><span class="item__t">${esc(x.title)}${x.official ? ` <span class="star">✓ ${esc(t("cin.official"))}</span>` : ""}</span><span class="item__s" style="display:block">${esc(t("g." + x.genre))} · ${esc(x.eps)}</span></span><span class="lvl">${x.level}</span></button>`).join("") || `<p class="fine">${esc(t("mus.none"))}</p>`}</div>`;
+    } else if (CI.tab === "films") {
+      inner = chipRow("lvl", ["A1", "A2", "B1", "B2"], CI.lvl, t("level") + ": " + t("all")) +
+        `<div class="list">${C.films.filter(f => !CI.lvl || f.level === CI.lvl).map(f => `<button class="item" type="button" data-film="${f.id}"><span class="item__icon">🎬</span><span><span class="item__t">${esc(f.title)}</span><span class="item__s" style="display:block">${esc(L(f.kind))}</span></span><span class="lvl">${f.level}</span></button>`).join("")}</div><p class="fine">${esc(t("cin.filmsNote"))}</p>`;
+    } else {
+      inner = `<div class="folders">${window.PLATFORMS.map(p => `<a class="folder" target="_blank" rel="noopener" href="${p.url}"><b>${esc(p.name)} ↗</b><small>${esc(L(p.d))}</small></a>`).join("")}</div>`;
+    }
+    el.innerHTML = head("cinema", `<p>${esc(t("cin.lead"))}</p>`) +
+      `<div class="seg seg--tabs">${tabs.map(([k, l]) => `<button type="button" data-ctab="${k}" aria-pressed="${CI.tab === k}">${esc(l)}</button>`).join("")}</div>${inner}`;
+    $$("[data-ctab]", el).forEach(b => b.onclick = () => { CI.tab = b.dataset.ctab; CI.lvl = ""; viewCinema(); });
+    $$("[data-clang]", el).forEach(b => b.onclick = () => { CI.lang = b.dataset.clang; viewCinema(); });
+    $$(".chips", el).forEach(row => $$(".chip", row).forEach(b => b.onclick = () => { CI[row.dataset.key] = b.dataset.v; viewCinema(); }));
+    $$("[data-series]", el).forEach(b => b.onclick = () => viewCinema(b.dataset.series, "series"));
+    $$("[data-film]", el).forEach(b => b.onclick = () => viewCinema(b.dataset.film, "film"));
+  }
+
+  function seriesPage(el, x) {
+    let ep = 1;
+    const src = () => `https://www.youtube-nocookie.com/embed/videoseries?list=${x.list}&index=${ep - 1}&rel=0&modestbranding=1`;
+    el.innerHTML = `<button class="back" type="button" id="bk">${esc(t("back"))}</button>
+      <div class="p-head"><p class="eyebrow">📺 ${esc(t("g." + x.genre))} · <span class="lvl">${x.level}</span></p><h2 id="panel-title">${esc(x.title)}</h2></div>
+      <div id="s-vid">${ytEmbed(src(), x.title)}</div>
+      <div class="eps"><button class="btn btn--ghost btn--sm" type="button" id="ep-prev">‹</button><span>${esc(t("cin.ep"))} <b id="ep-n">1</b></span><button class="btn btn--ghost btn--sm" type="button" id="ep-next">›</button>
+      <a class="btn btn--ghost btn--sm" target="_blank" rel="noopener" href="https://www.youtube.com/playlist?list=${x.list}">☰ ${esc(t("cin.allEps"))}</a></div>
+      <p class="fine">${esc(t("cin.epHelp"))}</p>
+      <div class="why"><b>${esc(t("why"))}</b>${esc(L(x.d))}</div>
+      <div class="box" style="margin-top:1rem"><p>${esc(t("cin.cta"))}</p><button class="btn btn--gold btn--sm" id="s-cta" type="button" style="margin-top:.8rem">${esc(t("nav.book"))} →</button></div>`;
+    const go = d => { ep = Math.max(1, ep + d); $("#ep-n", el).textContent = ep; $("#s-vid iframe", el).src = src(); };
+    $("#ep-prev", el).onclick = () => go(-1);
+    $("#ep-next", el).onclick = () => go(1);
+    $("#bk", el).onclick = () => viewCinema();
+    $("#s-cta", el).onclick = goBook;
+  }
+
+  function filmPage(el, f) {
     el.innerHTML = `<button class="back" type="button" id="bk">${esc(t("back"))}</button>
       <div class="p-head"><p class="eyebrow">${esc(L(f.kind))} · <span class="lvl">${f.level}</span></p><h2 id="panel-title">${esc(f.title)}</h2></div>
-      <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${f.yt}?rel=0&modestbranding=1" title="${esc(f.title)}" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
-      <div class="links"><a class="btn btn--gold btn--sm" target="_blank" rel="noopener" href="${f.netflix}">▶ ${esc(t("play.netflix"))}</a><a class="btn btn--ghost btn--sm" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${f.yt}">${esc(t("play.openYt"))}</a></div>
+      <p class="fine" style="margin-bottom:.4rem">${esc(t("cin.trailer"))}</p>
+      ${ytEmbed(`https://www.youtube-nocookie.com/embed/${f.yt}?rel=0&modestbranding=1`, f.title)}
+      <div class="links"><a class="btn btn--gold btn--sm" target="_blank" rel="noopener" href="${f.netflix}">▶ ${esc(t("play.netflix"))}</a><a class="btn btn--ghost btn--sm" target="_blank" rel="noopener" href="https://www.tv5mondeplus.com/">TV5MONDEplus ↗</a></div>
       <div class="why"><b>${esc(t("why"))}</b>${esc(L(f.why))}</div><div id="tabs"></div>`;
-    $("#bk", el).onclick = () => viewCinema(null, lvl);
+    $("#bk", el).onclick = () => viewCinema();
     tabbed($("#tabs", el), [
       { label: t("tab.cards"), render: h => cardsView(h, f.words, `film:${f.id}`) },
       { label: t("tab.quiz"), render: h => quizView(h, f.words, goBook) }
@@ -339,7 +440,7 @@
         <p class="form__hint">${esc(t("f.hint"))}</p>
       </form>
       ${CONFIG.calendar ? `<a class="btn btn--ghost btn--sm" style="margin-top:1rem" target="_blank" rel="noopener" href="${CONFIG.calendar}">📅 Calendar</a>` : ""}
-      <div class="faq" style="margin-top:1.8rem"><h3 style="font-size:1.6rem;margin-bottom:.4rem">${esc(t("faq.title"))}</h3>${[1, 2, 3, 4].map(n => `<details><summary>${esc(t("faq.q" + n))}</summary><p>${esc(t("faq.a" + n))}</p></details>`).join("")}</div>`;
+      <div class="faq" style="margin-top:1.8rem"><h3 style="font-size:1.6rem;margin-bottom:.4rem">${esc(t("faq.title"))}</h3>${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `<details><summary>${esc(t("faq.q" + n))}</summary><p>${esc(t("faq.a" + n))}</p></details>`).join("")}</div>`;
     $("#bf", el).addEventListener("submit", e => {
       e.preventDefault();
       const name = $("#f-name", el).value.trim();
@@ -389,9 +490,8 @@
     if (s.clip && !reduced) {
       walk.classList.add("has-clip");
       wv.src = s.clip; wv.currentTime = 0;
-      wv.onended = () => walk.classList.add("is-in");
-      wv.play().catch(() => walk.classList.add("is-in"));
-      later(() => walk.classList.add("is-in"), 7500);
+      wv.play().catch(() => {});
+      later(() => walk.classList.add("is-in"), 500);
     } else {
       walk.classList.remove("has-clip");
       requestAnimationFrame(() => walk.classList.add("is-go"));

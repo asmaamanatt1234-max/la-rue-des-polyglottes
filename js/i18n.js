@@ -165,3 +165,85 @@ window.I18N = {
     "foot": "Fait avec ❤️ pour Esma Polyglot"
   }
 };
+
+/* ---------- Catalogue + professional FAQ (added Dec 2026) ---------- */
+(() => {
+  const add = {
+    tr: {
+      "shop.disquaire.desc": "Yüzlerce Fransızca şarkı: türe, seviyeye ve sanatçıya göre. Spotify, YouTube Music, Apple Music, SoundCloud ve Deezer'da dinle.",
+      "shop.cinema.desc": "Tam bölümleriyle ücretsiz diziler, bölüm seçerek izle. Filmler ve ücretsiz platformlar.",
+      "mus.lead": "{n} şarkı, {a} sanatçı. Ara, tür ve seviye seç ya da sanatçı klasörüne gir. ★ işaretli şarkılarda Esma'nın dersi var.",
+      "mus.search": "Şarkı veya sanatçı ara…", "mus.songs": "Şarkılar", "mus.artists": "Sanatçılar", "mus.artist": "Sanatçı",
+      "mus.more": "Daha fazla göster", "mus.none": "Sonuç yok.", "mus.lesson": "Dersli",
+      "mus.listenOn": "Sevdiğin uygulamada dinle:", "mus.allApps": "Bu sanatçıyı tüm uygulamalarda aç:",
+      "mus.noLesson": "Bu şarkının dersi henüz hazır değil. İstersen Esma'ya yaz, sıradaki derse bu şarkıyı ekleyelim.",
+      "mus.askBtn": "WhatsApp'tan bu şarkıyı iste", "mus.askWa": "Merhaba Esma, sitede gördüm: \"{s}\" şarkısının dersini yapar mısın?",
+      "cin.lead": "Tam bölümleri ücretsiz ve yasal olarak izle. Dizini seç, bölümü seç, başla.",
+      "cin.series": "Diziler", "cin.films": "Filmler", "cin.free": "Ücretsiz platformlar", "cin.official": "Resmi kanal",
+      "cin.ep": "Bölüm", "cin.allEps": "Tüm bölümler", "cin.epHelp": "‹ › ile bölüm değiştir ya da videonun sağ üstündeki ☰ listesinden istediğin bölümü seç. Altyazı için CC'ye bas.",
+      "cin.cta": "Dizideki ifadeleri birlikte çalışmak ister misin?", "cin.trailer": "Fragman. Filmin tamamı için Netflix veya TV5MONDEplus.",
+      "cin.filmsNote": "Sinema filmleri YouTube'da tam ve yasal olarak yok; burada fragman + nerede izleneceği var.",
+      "g.sitcom": "Komedi", "g.anim": "Çizgi dizi", "g.scifi": "Bilim kurgu", "g.learn": "Öğrenme kanalı",
+      "faq.title": "Sık sorulan sorular",
+      "faq.q1": "Dersler nasıl işliyor?", "faq.a1": "Tüm dersler Google Meet üzerinden, birebir veya grup olarak yapılır ve 1 saat sürer. Dersler 10 derslik paketler halinde planlanır; gün ve saatler paket başında birlikte belirlenir.",
+      "faq.q2": "Deneme dersi ücretsiz mi?", "faq.a2": "Evet. 15–30 dakikalık ücretsiz deneme dersinde seviyeni belirliyor ve hedefine uygun bir plan öneriyorum. Devam etme zorunluluğu yoktur.",
+      "faq.q3": "Hangi seviyelere ders veriyorsunuz?", "faq.a3": "Fransızca ve İngilizce'de A1'den C1'e kadar tüm seviyelere ders veriyorum. Hiç bilmeyenler de rahatlıkla başlayabilir.",
+      "faq.q4": "Dersi iptal etmem veya ertelemem gerekirse?", "faq.a4": "Dersten en az 24 saat önce haber verirsen ders ücretsiz olarak başka bir güne alınır. Son dakika iptallerinde (dersten birkaç dakika önce) ders yapılmış sayılır ve ücreti paketten düşülür.",
+      "faq.q5": "Dersler kaydediliyor mu?", "faq.a5": "Evet. Tüm dersler kaydedilir ve kurs bittikten sonra 6 ay boyunca kayıtlara erişebilirsin.",
+      "faq.q6": "Paketi yarıda bırakırsam ücret iadesi var mı?", "faq.a6": "Evet. Devam etmemeye karar verirsen önceden haber verip nedenini açıklaman yeterli; kalan derslerin ücreti iade edilir.",
+      "faq.q7": "DELF, DALF veya TCF sınavlarına hazırlıyor musunuz?", "faq.a7": "Evet. DELF/DALF ve TCF (TCF Tout Public, TCF Canada, TCF IRN vb.) dahil farklı Fransızca sınavlarına, sınavın formatına özel hazırlık yapıyorum.",
+      "faq.q8": "Ödeme nasıl yapılır?", "faq.a8": "Ödeme, 10 derslik paket başlamadan önce Türk lirası olarak yapılır. Ödeme ve rezervasyon detayları WhatsApp üzerinden paylaşılır."
+    },
+    en: {
+      "shop.disquaire.desc": "Hundreds of French songs by genre, level and artist. Listen on Spotify, YouTube Music, Apple Music, SoundCloud or Deezer.",
+      "shop.cinema.desc": "Free series with complete episodes; pick any episode. Films and free platforms.",
+      "mus.lead": "{n} songs, {a} artists. Search, pick a genre and level, or open an artist's folder. ★ songs come with Esma's lesson.",
+      "mus.search": "Search a song or artist…", "mus.songs": "Songs", "mus.artists": "Artists", "mus.artist": "Artist",
+      "mus.more": "Show more", "mus.none": "No results.", "mus.lesson": "Lesson",
+      "mus.listenOn": "Listen in your favourite app:", "mus.allApps": "Open this artist in every app:",
+      "mus.noLesson": "This song has no lesson yet. Message Esma and she can add it to the next lessons.",
+      "mus.askBtn": "Request this song on WhatsApp", "mus.askWa": "Hi Esma, I saw it on the site: could you make a lesson on \"{s}\"?",
+      "cin.lead": "Watch complete episodes, free and legal. Pick a series, pick an episode, start.",
+      "cin.series": "Series", "cin.films": "Films", "cin.free": "Free platforms", "cin.official": "Official",
+      "cin.ep": "Episode", "cin.allEps": "All episodes", "cin.epHelp": "Change episode with ‹ ›, or choose any episode from the ☰ list at the top right of the video. Press CC for subtitles.",
+      "cin.cta": "Want to study the expressions from this series together?", "cin.trailer": "Trailer. For the full film use Netflix or TV5MONDEplus.",
+      "cin.filmsNote": "Feature films are not legally available in full on YouTube; here you get the trailer and where to watch.",
+      "g.sitcom": "Comedy", "g.anim": "Animation", "g.scifi": "Sci-fi", "g.learn": "Learning channel",
+      "faq.title": "Frequently asked questions",
+      "faq.q1": "How do the lessons work?", "faq.a1": "All lessons take place on Google Meet, one-to-one or in a group, and last 1 hour. Lessons are planned in 10-lesson packages; days and times are agreed at the start of each package.",
+      "faq.q2": "Is the trial lesson free?", "faq.a2": "Yes. In a free 15–30 minute trial I assess your level and suggest a plan for your goal. There is no obligation to continue.",
+      "faq.q3": "Which levels do you teach?", "faq.a3": "French and English from A1 to C1. Complete beginners are welcome.",
+      "faq.q4": "What if I need to cancel or reschedule?", "faq.a4": "If you tell me at least 24 hours before the lesson, it is moved to another day free of charge. Last-minute cancellations (a few minutes before) count as a completed lesson and are deducted from your package.",
+      "faq.q5": "Are lessons recorded?", "faq.a5": "Yes. Every lesson is recorded and you keep access to the recordings for 6 months after the course ends.",
+      "faq.q6": "Can I get a refund if I stop?", "faq.a6": "Yes. If you decide not to continue, let me know in advance and explain the reason; the remaining lessons are refunded.",
+      "faq.q7": "Do you prepare for DELF, DALF or TCF?", "faq.a7": "Yes. I prepare students for different French exams, including DELF/DALF and TCF (TCF Tout Public, TCF Canada, TCF IRN…), with practice tailored to each exam format.",
+      "faq.q8": "How do I pay?", "faq.a8": "Payment is made in Turkish lira before the 10-lesson package starts. Payment and booking details are shared on WhatsApp."
+    },
+    fr: {
+      "shop.disquaire.desc": "Des centaines de chansons françaises par genre, niveau et artiste. À écouter sur Spotify, YouTube Music, Apple Music, SoundCloud ou Deezer.",
+      "shop.cinema.desc": "Des séries gratuites en épisodes complets, au choix. Films et plateformes gratuites.",
+      "mus.lead": "{n} chansons, {a} artistes. Cherche, choisis un genre et un niveau, ou ouvre le dossier d'un artiste. ★ = avec la leçon d'Esma.",
+      "mus.search": "Chercher une chanson ou un artiste…", "mus.songs": "Chansons", "mus.artists": "Artistes", "mus.artist": "Artiste",
+      "mus.more": "Voir plus", "mus.none": "Aucun résultat.", "mus.lesson": "Leçon",
+      "mus.listenOn": "Écoute dans ton appli préférée :", "mus.allApps": "Ouvrir cet artiste dans chaque appli :",
+      "mus.noLesson": "Pas encore de leçon pour cette chanson. Écris à Esma pour qu'elle l'ajoute.",
+      "mus.askBtn": "Demander cette chanson sur WhatsApp", "mus.askWa": "Bonjour Esma, je l'ai vue sur le site : tu peux faire une leçon sur « {s} » ?",
+      "cin.lead": "Regarde des épisodes complets, gratuits et légaux. Choisis une série, un épisode, et c'est parti.",
+      "cin.series": "Séries", "cin.films": "Films", "cin.free": "Plateformes gratuites", "cin.official": "Officiel",
+      "cin.ep": "Épisode", "cin.allEps": "Tous les épisodes", "cin.epHelp": "Change d'épisode avec ‹ ›, ou choisis-le dans la liste ☰ en haut à droite de la vidéo. CC pour les sous-titres.",
+      "cin.cta": "Tu veux travailler les expressions de cette série ensemble ?", "cin.trailer": "Bande-annonce. Le film complet : Netflix ou TV5MONDEplus.",
+      "cin.filmsNote": "Les longs métrages ne sont pas disponibles légalement en entier sur YouTube : ici, la bande-annonce et où les voir.",
+      "g.sitcom": "Comédie", "g.anim": "Animation", "g.scifi": "Science-fiction", "g.learn": "Chaîne d'apprentissage",
+      "faq.title": "Questions fréquentes",
+      "faq.q1": "Comment se déroulent les cours ?", "faq.a1": "Tous les cours ont lieu sur Google Meet, en individuel ou en groupe, et durent 1 heure. Ils sont organisés en forfaits de 10 cours ; jours et horaires sont fixés au début du forfait.",
+      "faq.q2": "Le cours d'essai est-il gratuit ?", "faq.a2": "Oui. Pendant 15 à 30 minutes, j'évalue ton niveau et je te propose un plan adapté. Aucune obligation de continuer.",
+      "faq.q3": "Quels niveaux enseignez-vous ?", "faq.a3": "Le français et l'anglais, de A1 à C1. Les grands débutants sont les bienvenus.",
+      "faq.q4": "Et si je dois annuler ou déplacer un cours ?", "faq.a4": "Prévenu au moins 24 heures avant, le cours est déplacé gratuitement. Une annulation de dernière minute (quelques minutes avant) est considérée comme un cours effectué.",
+      "faq.q5": "Les cours sont-ils enregistrés ?", "faq.a5": "Oui. Chaque cours est enregistré et tu y as accès pendant 6 mois après la fin de la formation.",
+      "faq.q6": "Puis-je être remboursé si j'arrête ?", "faq.a6": "Oui. Si tu décides de ne pas continuer, préviens-moi à l'avance en expliquant la raison : les cours restants sont remboursés.",
+      "faq.q7": "Préparez-vous au DELF, DALF ou TCF ?", "faq.a7": "Oui. Je prépare à différents examens de français, dont le DELF/DALF et le TCF (Tout Public, Canada, IRN…), selon le format de chaque épreuve.",
+      "faq.q8": "Comment se fait le paiement ?", "faq.a8": "Le paiement se fait en livres turques avant le début du forfait de 10 cours. Les détails sont envoyés sur WhatsApp."
+    }
+  };
+  for (const k in add) Object.assign(window.I18N[k], add[k]);
+})();
