@@ -293,3 +293,7 @@ button { font: inherit; color: inherit; }
 .hero__vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .6s}
 .hero.has-vid .hero__vid{opacity:1}
 .hero.has-vid .float{display:none}
+
+.walk__vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s;pointer-events:none}
+.walk.has-clip .walk__vid{opacity:1}
+.walk.has-clip .walk__front,.walk.has-clip .walk__in{opacity:0!important}

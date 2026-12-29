@@ -27,9 +27,9 @@
   const SHOPS = [
     { id: "disquaire", emoji: "🎵", front: "img/front-disquaire.webp", inside: "img/in-disquaire.webp", sign: "DISQUAIRE", box: [33.6, 15.5, 33, 6.4], door: [50, 58], zoom: 3.4 },
     { id: "cinema", emoji: "🎬", front: "img/front-cinema.webp", inside: "img/in-cinema.webp", sign: "CINÉMA", box: [40.3, 16.7, 19.4, 5.8], door: [50, 66], zoom: 3.6 },
-    { id: "librairie", emoji: "📚", front: "img/front-librairie.webp", inside: "img/in-librairie.webp", sign: "LIBRAIRIE", box: [33, 19.4, 34, 7.6], door: [50, 64], zoom: 3.4 },
-    { id: "cafe", emoji: "☕", front: "img/front-cafe.webp", inside: "img/in-cafe.webp", sign: "CAFÉ", box: [20.3, 23.3, 59.4, 5.6], door: [50, 66], zoom: 3.2 },
-    { id: "institut", emoji: "🏛️", front: "img/front-institut.webp", inside: "img/in-institut.webp", sign: "INSTITUT ESMA", box: [34, 22, 32, 5.5], door: [50, 72], zoom: 3.6 }
+    { id: "librairie", clip: "video/librairie.mp4", emoji: "📚", front: "img/front-librairie.webp", inside: "img/in-librairie.webp", sign: "LIBRAIRIE", box: [33, 19.4, 34, 7.6], door: [50, 64], zoom: 3.4 },
+    { id: "cafe", clip: "video/cafe.mp4", emoji: "☕", front: "img/front-cafe.webp", inside: "img/in-cafe.webp", sign: "CAFÉ", box: [20.3, 23.3, 59.4, 5.6], door: [50, 66], zoom: 3.2 },
+    { id: "institut", clip: "video/institut.mp4", emoji: "🏛️", front: "img/front-institut.webp", inside: "img/in-institut.webp", sign: "INSTITUT ESMA", box: [34, 22, 32, 5.5], door: [50, 72], zoom: 3.6 }
   ];
   const shopById = id => SHOPS.find(s => s.id === id);
 
@@ -77,6 +77,7 @@
   let ticking = false;
   const vid = $("#hero-vid"); let hasVid = false, vidTarget = 0, vidCur = 0;
   if (vid) {
+    addEventListener("touchstart", () => { if (!hasVid) vid.load(); vid.play().then(() => vid.pause()).catch(() => {}); }, { once: true, passive: true });
     vid.addEventListener("loadeddata", () => { hasVid = true; hero.classList.add("has-vid"); vid.pause(); });
     (function loop() {
       if (hasVid && vid.duration) {
@@ -383,8 +384,19 @@
     walk.classList.remove("is-go", "is-in");
     void walk.offsetWidth;
     history.replaceState(null, "", `#entrer-${id}`);
-    requestAnimationFrame(() => walk.classList.add("is-go"));
-    later(() => walk.classList.add("is-in"), reduced ? 30 : 950);
+    const wv = $("#walk-vid");
+    wv.onended = null; wv.pause();
+    if (s.clip && !reduced) {
+      walk.classList.add("has-clip");
+      wv.src = s.clip; wv.currentTime = 0;
+      wv.onended = () => walk.classList.add("is-in");
+      wv.play().catch(() => walk.classList.add("is-in"));
+      later(() => walk.classList.add("is-in"), 7500);
+    } else {
+      walk.classList.remove("has-clip");
+      requestAnimationFrame(() => walk.classList.add("is-go"));
+      later(() => walk.classList.add("is-in"), reduced ? 30 : 950);
+    }
     later(() => panel.focus({ preventScroll: true }), reduced ? 80 : 1500);
   }
 
@@ -392,6 +404,7 @@
     if (!current) return;
     clearTimers();
     walk.classList.remove("is-in");
+    later(() => { walk.classList.remove("has-clip"); $("#walk-vid").pause(); }, 1400);
     later(() => walk.classList.remove("is-go"), reduced ? 10 : 350);
     later(() => {
       walk.hidden = true; walk.setAttribute("aria-hidden", "true");
