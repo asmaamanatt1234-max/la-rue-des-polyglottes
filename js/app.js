@@ -75,6 +75,18 @@
   const hero = $("#hero"), heroImg = $("#hero-img"), heroCopy = $("#hero-copy"), heroScroll = $("#hero-scroll");
   const floats = $$(".float"), header = $("#header");
   let ticking = false;
+  const vid = $("#hero-vid"); let hasVid = false, vidTarget = 0, vidCur = 0;
+  if (vid) {
+    vid.addEventListener("loadeddata", () => { hasVid = true; hero.classList.add("has-vid"); vid.pause(); });
+    (function loop() {
+      if (hasVid && vid.duration) {
+        vidCur += (vidTarget - vidCur) * .12;
+        const t = vidCur * (vid.duration - .05);
+        if (Math.abs(vid.currentTime - t) > .02 && !vid.seeking) vid.currentTime = t;
+      }
+      requestAnimationFrame(loop);
+    })();
+  }
   function onScroll() {
     if (ticking) return;
     ticking = true;
@@ -84,7 +96,8 @@
       const p = clamp(y / range);
       header.classList.toggle("is-solid", y > 40);
       if (y > hero.offsetHeight + 50) return;
-      heroImg.style.transform = `scale(${1 + p * .85})`;
+      vidTarget = p;
+      if (!hasVid) heroImg.style.transform = `scale(${1 + p * .85})`;
       heroCopy.style.opacity = clamp(1 - p * 2.4);
       heroCopy.style.transform = `translateY(${p * -90}px) scale(${1 + p * .15})`;
       heroScroll.style.opacity = clamp(1 - p * 8);
